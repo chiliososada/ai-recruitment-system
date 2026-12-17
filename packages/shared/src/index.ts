@@ -13,3 +13,4 @@ export * from './schemas/analysis.js';
 export * from './schemas/match.js';
 export * from './schemas/messaging.js';
 export * from './schemas/recruitment.js';
+export * from './schemas/outreach.js';

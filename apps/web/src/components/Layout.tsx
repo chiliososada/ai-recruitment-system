@@ -1,4 +1,4 @@
-import type { Notification } from '@ars/shared';
+import type { Notification, UserRole } from '@ars/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,8 +21,18 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 const ICON = 18;
 
-function useNavItems(role: 'job_seeker' | 'company_member' | undefined): NavItem[] {
+function useNavItems(role: UserRole | undefined): NavItem[] {
   const { t } = useTranslation();
+  if (role === 'admin') {
+    return [
+      {
+        to: '/admin/contacts',
+        label: t('nav.adminContacts'),
+        icon: <Icons.Building2 size={ICON} />,
+      },
+      { to: '/admin/mail', label: t('nav.adminMail'), icon: <Icons.MessageSquare size={ICON} /> },
+    ];
+  }
   if (role === 'job_seeker') {
     return [
       { to: '/me', label: t('nav.resume'), icon: <Icons.FileText size={ICON} /> },

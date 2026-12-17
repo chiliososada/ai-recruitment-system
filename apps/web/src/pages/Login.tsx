@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { homePathFor } from '../lib/roles';
 import { localizeError } from '../lib/errors';
 import { Field } from '../components/ui';
 import { AuthShell } from './AuthShell';
@@ -21,7 +22,7 @@ export default function Login(): JSX.Element {
     setError(null);
     try {
       const user = await login({ email, password });
-      navigate(user.role === 'company_member' ? '/console' : '/me');
+      navigate(homePathFor(user.role));
     } catch (err) {
       setError(err);
     } finally {

@@ -1,4 +1,5 @@
 import type { Deps } from '../deps.js';
+import { OUTREACH_JOB, sendDelivery } from '../services/outreach.js';
 import { runParse } from '../services/resume.js';
 
 /**
@@ -13,5 +14,12 @@ export function registerJobHandlers(deps: Deps): void {
       kind: 'resume_parse',
     });
     deps.metrics.increment('jobs_processed_total', { kind: 'resume_parse' });
+  });
+
+  deps.jobs.register(OUTREACH_JOB, async (payload) => {
+    const deliveryId = String(payload.deliveryId ?? '');
+    if (!deliveryId) throw new Error(`${OUTREACH_JOB}: missing deliveryId`);
+    await sendDelivery(deps, deliveryId);
+    deps.metrics.increment('jobs_processed_total', { kind: OUTREACH_JOB });
   });
 }

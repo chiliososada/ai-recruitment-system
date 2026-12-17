@@ -29,6 +29,11 @@ const JobManage = lazy(() => import('./pages/JobManage'));
 const TalentSearch = lazy(() => import('./pages/TalentSearch'));
 const CandidateDetail = lazy(() => import('./pages/CandidateDetail'));
 const Shortlist = lazy(() => import('./pages/Shortlist'));
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
+const AdminContacts = lazy(() => import('./pages/admin/AdminContacts'));
+const AdminMail = lazy(() => import('./pages/admin/AdminMail'));
+const AdminMailCompose = lazy(() => import('./pages/admin/AdminMailCompose'));
+const AdminMailDetail = lazy(() => import('./pages/admin/AdminMailDetail'));
 
 export default function App(): JSX.Element {
   return (
@@ -39,6 +44,7 @@ export default function App(): JSX.Element {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify" element={<VerifyEmail />} />
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/jobs" element={<JobsBrowse />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/companies" element={<CompaniesBrowse />} />
@@ -143,6 +149,39 @@ export default function App(): JSX.Element {
             }
           />
 
+          {/* Platform operator back office (東陽ソフト staff only). */}
+          <Route
+            path="/admin/contacts"
+            element={
+              <ProtectedRoute role="admin">
+                <AdminContacts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/mail"
+            element={
+              <ProtectedRoute role="admin">
+                <AdminMail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/mail/new"
+            element={
+              <ProtectedRoute role="admin">
+                <AdminMailCompose />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/mail/:id"
+            element={
+              <ProtectedRoute role="admin">
+                <AdminMailDetail />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/403" element={<Forbidden />} />
           <Route path="/500" element={<ServerError />} />
           <Route path="*" element={<NotFound />} />

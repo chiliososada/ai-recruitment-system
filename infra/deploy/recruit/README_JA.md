@@ -28,6 +28,30 @@ git pull --ff-only && ./deploy.sh   # 迁移は追跡表で冪等、無停止再
 更新時は Kong へ自動反映する(ログ: `/var/log/certbot-renew-recruit.log`)。
 手動実行: `sudo ./certbot-renew.sh`
 
+## 取引先へのご案内メール(運営者用の管理画面)
+運営者アカウント(role=admin)でログインすると、メニューが「取引先リスト」「ご案内メール」になる。
+1. 運営者アカウント: サイトで「企業(採用担当者)」として新規登録 → 下記 SQL で昇格 → 再ログイン。
+   ```bash
+   ssh hpe1 "docker exec -i recruit-db psql -U postgres -d postgres -v ON_ERROR_STOP=1" <<'SQL'
+   update public.profiles set role = 'admin'
+   where id = (select id from auth.users where lower(email) = lower('登録したメールアドレス'));
+   SQL
+   ```
+   役割はアカウント自身では変更できない(DB トリガーで拒否)。昇格は上の SQL のみ。
+2. 送信設定: `./set-smtp.sh` を実行(送信サーバー・ポート・ユーザー名・パスワードを順に聞かれる。
+   パスワードは画面に表示されず .env にだけ保存され、api だけ再起動する。変更時も同じ)。
+   ```bash
+   ssh -t hpe1 "cd ~/recruit/ai-recruitment-system/infra/deploy/recruit && ./set-smtp.sh"
+   ```
+   任意で .env に `MAIL_FROM`(既定 `東陽ソフト株式会社 <recruit@toyousoft.co.jp>`)・`MAIL_REPLY_TO`・
+   `MAIL_SEND_INTERVAL_SECONDS`(既定 20 秒間隔で 1 通ずつ)を追加できる。
+3. 管理画面の「自分宛てにテスト送信」で届くことを確認してから本番送信する。
+   未設定のまま本番で送信しようとすると、画面に「設定がまだ」と表示され送信されない。
+- 各メールの末尾に送信者情報と配信停止リンクが自動で付く(特定電子メール法)。配信停止した
+  アドレスは連絡先を削除しても記録が残り、二度と送られない。
+- 宛先不明などで戻ってきたメール(バウンス)は recruit@ の受信箱に届く。送信時点で拒否された
+  ものは管理画面に「送信エラー」と表示される。
+
 ## 備考
 - AI は初期値 mock(決定論・外部呼出なし)。本物に切替える際は .env の
   AI_PROVIDER=anthropic / EMBEDDING_PROVIDER=openai と各 API キーを設定し

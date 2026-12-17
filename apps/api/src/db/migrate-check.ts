@@ -31,6 +31,10 @@ const EXPECTED_TABLES = [
   'candidate_comparisons',
   'interviews',
   'job_queue',
+  'outreach_contacts',
+  'outreach_suppressions',
+  'outreach_campaigns',
+  'outreach_deliveries',
 ];
 
 async function main(): Promise<void> {

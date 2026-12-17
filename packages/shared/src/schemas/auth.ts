@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LocaleSchema, UserRoleSchema } from '../enums.js';
+import { LocaleSchema, SignupRoleSchema, UserRoleSchema } from '../enums.js';
 import { boundedText } from './common.js';
 
 /** Password policy: 8–128 chars, at least one letter and one digit (FR-01.1). */
@@ -15,9 +15,11 @@ export const emailSchema = z.string().trim().toLowerCase().email({ message: 'aut
 export const RegisterSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  role: UserRoleSchema,
+  role: SignupRoleSchema,
   displayName: boundedText(1, 80),
   locale: LocaleSchema.optional(),
+  /** Invitation token from an outreach mail link; used only to record the sign-up. */
+  invite: z.string().trim().max(100).optional(),
 });
 export type RegisterInput = z.infer<typeof RegisterSchema>;
 

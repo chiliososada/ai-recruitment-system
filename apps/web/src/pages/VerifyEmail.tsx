@@ -3,6 +3,7 @@ import type { UserRole } from '@ars/shared';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { homePathFor } from '../lib/roles';
 import { localizeError } from '../lib/errors';
 import { Field } from '../components/ui';
 import { AuthShell } from './AuthShell';
@@ -24,7 +25,7 @@ export default function VerifyEmail(): JSX.Element {
     try {
       await verifyEmail(token);
       const role = state.role ?? user?.role;
-      navigate(role === 'company_member' ? '/console' : '/me');
+      navigate(homePathFor(role));
     } catch (err) {
       setError(err);
     } finally {
@@ -56,9 +57,7 @@ export default function VerifyEmail(): JSX.Element {
           <button
             type="button"
             className="secondary"
-            onClick={() =>
-              navigate((state.role ?? user?.role) === 'company_member' ? '/console' : '/me')
-            }
+            onClick={() => navigate(homePathFor(state.role ?? user?.role))}
           >
             {t('common.back')}
           </button>

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { Locale, Session, UserRole } from '@ars/shared';
+import type { Locale, Session, SignupRole } from '@ars/shared';
 import { buildServer } from '../app.js';
 import { loadConfig } from '../config.js';
 import { applyMigrations } from '../db/migrate.js';
@@ -62,7 +62,7 @@ let userCounter = 0;
 export async function createUser(
   t: TestApp,
   opts: {
-    role: UserRole;
+    role: SignupRole;
     email?: string;
     displayName?: string;
     password?: string;
@@ -91,6 +91,31 @@ export async function createUser(
     ...session,
     email,
     password,
+    headers: { authorization: `Bearer ${session.accessToken}` },
+  };
+}
+
+/**
+ * Create a platform operator the way production does: sign up normally, promote the profile
+ * over the trusted service connection, then log in again so the token carries the admin role.
+ */
+export async function createAdmin(t: TestApp): Promise<TestUser> {
+  const user = await createUser(t, { role: 'company_member', displayName: 'Operator' });
+  await t.deps.db.service((c) =>
+    c.query(`update profiles set role = 'admin' where id = $1`, [user.user.id]),
+  );
+  const res = await t.app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { email: user.email, password: user.password },
+  });
+  if (res.statusCode !== 200)
+    throw new Error(`admin login failed (${res.statusCode}): ${res.body}`);
+  const session = res.json() as Session;
+  return {
+    ...session,
+    email: user.email,
+    password: user.password,
     headers: { authorization: `Bearer ${session.accessToken}` },
   };
 }

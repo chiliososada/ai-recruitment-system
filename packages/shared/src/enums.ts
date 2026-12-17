@@ -6,10 +6,18 @@ export const LocaleSchema = z.enum(LOCALES);
 export type Locale = z.infer<typeof LocaleSchema>;
 export const DEFAULT_LOCALE: Locale = 'ja';
 
-/** Top-level account role (FR-01.3). */
-export const USER_ROLES = ['job_seeker', 'company_member'] as const;
+/**
+ * Top-level account role (FR-01.3). `admin` is the platform operator (東陽ソフト staff): it can
+ * never be chosen at sign-up and is granted by promoting an existing account in the database.
+ */
+export const USER_ROLES = ['job_seeker', 'company_member', 'admin'] as const;
 export const UserRoleSchema = z.enum(USER_ROLES);
 export type UserRole = z.infer<typeof UserRoleSchema>;
+
+/** Roles a person may pick when registering. */
+export const SIGNUP_ROLES = ['job_seeker', 'company_member'] as const;
+export const SignupRoleSchema = z.enum(SIGNUP_ROLES);
+export type SignupRole = z.infer<typeof SignupRoleSchema>;
 
 /** Role of a member within a company. */
 export const COMPANY_MEMBER_ROLES = ['owner', 'recruiter'] as const;

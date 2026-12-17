@@ -12,6 +12,7 @@ import type { Deps } from '../deps.js';
 import { notFound, unauthorized } from '../errors.js';
 import type { Principal } from '../http/context.js';
 import { toIso } from '../util.js';
+import { recordOutreachSignup } from './outreach.js';
 
 interface ProfileRow {
   id: string;
@@ -63,6 +64,17 @@ export async function register(deps: Deps, input: RegisterInput): Promise<Sessio
     }
     return res.rows[0]!;
   });
+
+  // Credit the partner invitation this sign-up came from (best effort, never blocks sign-up).
+  try {
+    await recordOutreachSignup(deps, {
+      userId: identity.userId,
+      email: identity.email,
+      ...(input.invite ? { invite: input.invite } : {}),
+    });
+  } catch (err) {
+    deps.log.warn({ err }, 'outreach sign-up tracking failed');
+  }
 
   const token = deps.tokens.issue(identity, input.role);
   return {

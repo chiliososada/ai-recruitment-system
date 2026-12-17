@@ -4,6 +4,7 @@ import type { EmbeddingProvider, LlmProvider } from './adapters/ai/index.js';
 import { resilientEmbedding, resilientLlm } from './adapters/ai/resilient.js';
 import { createAuthAdapter, createTokenService } from './adapters/auth/index.js';
 import type { AuthAdapter, TokenService } from './adapters/auth/index.js';
+import { createMailer, type Mailer } from './adapters/mail/index.js';
 import { createStorageAdapter } from './adapters/storage/index.js';
 import type { StorageAdapter } from './adapters/storage/index.js';
 import { createVirusScanner } from './adapters/virusscan/index.js';
@@ -31,6 +32,7 @@ export interface Deps {
   bus: RealtimeBus;
   jobs: JobQueue;
   metrics: Metrics;
+  mailer: Mailer;
 }
 
 export async function buildDeps(config: AppConfig, overrides: Partial<Deps> = {}): Promise<Deps> {
@@ -51,6 +53,7 @@ export async function buildDeps(config: AppConfig, overrides: Partial<Deps> = {}
       overrides.embeddings ?? resilientEmbedding(createEmbeddingProvider(config), metrics, log),
     bus: overrides.bus ?? new RealtimeBus(),
     jobs: overrides.jobs ?? new JobQueue(db, log, { inline: config.jobsInline }),
+    mailer: overrides.mailer ?? createMailer(config, log),
   };
   registerJobHandlers(deps);
   return deps;

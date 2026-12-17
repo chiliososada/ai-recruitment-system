@@ -2,11 +2,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Icons, ScoreRing } from '../design';
 import { useAuth } from '../lib/auth';
+import { homePathFor } from '../lib/roles';
 
 export default function Home(): JSX.Element {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const primaryTo = user ? (user.role === 'job_seeker' ? '/me' : '/console') : '/register';
+  const primaryTo = user ? homePathFor(user.role) : '/register';
 
   return (
     <div className="stack" style={{ maxWidth: 1120, margin: '0 auto' }}>

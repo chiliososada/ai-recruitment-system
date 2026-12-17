@@ -161,6 +161,17 @@ services:
       RATE_LIMIT_MAX: '300'
       APP_VERSION: ${APP_VERSION:-0.1.0}
       GIT_COMMIT: ${GIT_COMMIT:-unknown}
+      # Partner invitation mail (back office). Without MAIL_PROVIDER=smtp + SMTP_* in .env the
+      # back office stays usable but refuses to send. SMTP_PASS lives only in .env (mode 600).
+      PUBLIC_WEB_URL: https://recruit.toyousoft.co.jp
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-mock}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
+      MAIL_SEND_INTERVAL_SECONDS: ${MAIL_SEND_INTERVAL_SECONDS:-20}
     ports:
       - '127.0.0.1:56301:4000'
 

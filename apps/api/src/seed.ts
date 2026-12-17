@@ -91,10 +91,36 @@ async function main(): Promise<void> {
     } else {
       throw err;
     }
+  }
+
+  try {
+    await seedOperator(deps);
   } finally {
     await deps.db.close();
   }
   process.exit(0);
+}
+
+/**
+ * Local demo platform operator (partner outreach back office). Like production, the account
+ * signs up as a company member and is then promoted over the trusted service connection.
+ */
+async function seedOperator(deps: Awaited<ReturnType<typeof buildDeps>>): Promise<void> {
+  try {
+    const operator = await authService.register(deps, {
+      email: 'operator@example.com',
+      password: PASSWORD,
+      role: 'company_member',
+      displayName: 'Demo Operator',
+      locale: 'ja',
+    });
+    await deps.db.service((c) =>
+      c.query(`update profiles set role = 'admin' where id = $1`, [operator.user.id]),
+    );
+    deps.log.info('  operator:  operator@example.com (back office)');
+  } catch (err) {
+    if (!(err instanceof AppError && err.code === 'CONFLICT')) throw err;
+  }
 }
 
 main().catch((err) => {

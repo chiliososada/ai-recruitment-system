@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const RuntimeSchema = z.enum(['local', 'supabase']);
 
+/** Compose passes `${VAR:-}` as '' — treat an empty optional setting as "not set". */
+const unsetIfEmpty = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema);
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   ARS_RUNTIME: RuntimeSchema.default('local'),
@@ -45,6 +49,27 @@ const EnvSchema = z.object({
   // Durable job queue: drain inline (deterministic, dev/test) vs. background worker (prod).
   JOBS_INLINE: z.enum(['true', 'false']).optional(),
   METRICS_PROVIDER: z.enum(['noop', 'console', 'otel']).default('noop'),
+
+  // Outgoing mail (partner outreach). `mock` only logs; `smtp` sends through the company
+  // mailbox (お名前.com メール). The password lives only in the server .env.
+  MAIL_PROVIDER: unsetIfEmpty(z.enum(['mock', 'smtp']).default('mock')),
+  SMTP_HOST: unsetIfEmpty(z.string().optional()),
+  SMTP_PORT: unsetIfEmpty(z.coerce.number().int().positive().default(465)),
+  SMTP_SECURE: unsetIfEmpty(z.enum(['true', 'false']).optional()),
+  SMTP_USER: unsetIfEmpty(z.string().optional()),
+  SMTP_PASS: unsetIfEmpty(z.string().optional()),
+  MAIL_FROM: unsetIfEmpty(z.string().default('東陽ソフト株式会社 <recruit@toyousoft.co.jp>')),
+  MAIL_REPLY_TO: unsetIfEmpty(z.string().optional()),
+  // Seconds between two outreach mails, so the mailbox is never used as a burst sender.
+  MAIL_SEND_INTERVAL_SECONDS: unsetIfEmpty(z.coerce.number().min(0).max(3600).default(20)),
+  // Sender details printed at the end of every outreach mail (特定電子メール法 表示義務).
+  MAIL_SENDER_COMPANY: unsetIfEmpty(z.string().default('東陽ソフト株式会社')),
+  MAIL_SENDER_ADDRESS: unsetIfEmpty(
+    z.string().default('〒105-0004 東京都港区新橋5-35-10 新橋アネックスビル4階B-3号室'),
+  ),
+  MAIL_SENDER_TEL: unsetIfEmpty(z.string().default('03-5654-6086')),
+  // Public site URL used in mail links; defaults to the first WEB_ORIGIN entry.
+  PUBLIC_WEB_URL: unsetIfEmpty(z.string().url().optional()),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {
@@ -53,6 +78,8 @@ export type AppConfig = z.infer<typeof EnvSchema> & {
   jobsInline: boolean;
   /** Effective global rate-limit ceiling after applying the test default + explicit overrides. */
   rateLimitMax: number;
+  /** Site origin used to build links in outgoing mail (no trailing slash). */
+  publicWebUrl: string;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -80,12 +107,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const rateLimitMax =
     parsed.NODE_ENV === 'test' && !explicitRateLimit ? 100000 : parsed.RATE_LIMIT_MAX;
 
+  if (
+    parsed.MAIL_PROVIDER === 'smtp' &&
+    (!parsed.SMTP_HOST || !parsed.SMTP_USER || !parsed.SMTP_PASS)
+  ) {
+    throw new Error('MAIL_PROVIDER=smtp requires SMTP_HOST, SMTP_USER and SMTP_PASS.');
+  }
+
+  const corsOrigins = parsed.WEB_ORIGIN.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   return {
     ...parsed,
     isProduction,
-    corsOrigins: parsed.WEB_ORIGIN.split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
+    corsOrigins,
+    publicWebUrl: (parsed.PUBLIC_WEB_URL ?? corsOrigins[0] ?? 'http://localhost:5173').replace(
+      /\/+$/,
+      '',
+    ),
     jobsInline:
       parsed.JOBS_INLINE !== undefined
         ? parsed.JOBS_INLINE === 'true'

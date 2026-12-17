@@ -6,6 +6,7 @@ import { registerCompanyRoutes } from './company.js';
 import { registerJobRoutes } from './job.js';
 import { registerMatchRoutes } from './match.js';
 import { registerMessagingRoutes } from './messaging.js';
+import { registerOutreachRoutes } from './outreach.js';
 import { registerRecruitmentRoutes } from './recruitment.js';
 import { registerTalentRoutes } from './talent.js';
 
@@ -19,4 +20,5 @@ export async function registerRoutes(app: FastifyInstance, deps: Deps): Promise<
   registerTalentRoutes(app, deps);
   registerMessagingRoutes(app, deps);
   registerRecruitmentRoutes(app, deps);
+  registerOutreachRoutes(app, deps);
 }
